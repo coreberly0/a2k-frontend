@@ -1,26 +1,28 @@
 @import "tailwindcss";
 
 :root {
-  --ink: #1b2329;
-  --paper: #f3f4f2;
-  --steel: #2e4a5c;
-  --gravel: #8a949b;
-  --signal: #f2b705;
+  --paper: #f5f0e6;     /* cream, page background (60%) */
+  --burgundy: #5a1b28;  /* headings, big blocks (25%) */
+  --signal: #a8823f;    /* old gold, accents/buttons (10%) */
+  --ink: #2b181c;       /* oxblood, footer/dark sections (5%) */
+  --gravel: #7a6a64;    /* muted text on cream (my pick, not in palette) */
+  --btn-text: #111111;  /* text on gold buttons */
 }
 
 @theme inline {
-  --color-ink: var(--ink);
   --color-paper: var(--paper);
-  --color-steel: var(--steel);
-  --color-gravel: var(--gravel);
+  --color-burgundy: var(--burgundy);
   --color-signal: var(--signal);
+  --color-ink: var(--ink);
+  --color-gravel: var(--gravel);
+  --color-btn-text: var(--btn-text);
   --font-display: var(--font-barlow-condensed);
   --font-sans: var(--font-barlow);
 }
 
 body {
   background: var(--paper);
-  color: var(--ink);
+  color: var(--burgundy);
   font-family: var(--font-barlow), system-ui, sans-serif;
 }
 

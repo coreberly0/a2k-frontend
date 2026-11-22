@@ -56,15 +56,15 @@ export default function LoginPage() {
     'flex items-center gap-3 rounded-xl border border-black/10 bg-paper/60 px-3.5 transition focus-within:border-signal focus-within:bg-white focus-within:ring-4 focus-within:ring-signal/20'
   // the last class removes the blue/yellow browser autofill background
   const inputCls =
-    'w-full bg-transparent py-3.5 text-base text-ink outline-none placeholder:text-gravel/60 [&:-webkit-autofill]:[-webkit-box-shadow:0_0_0_1000px_#fff_inset]'
+    'w-full bg-transparent py-3.5 text-base text-burgundy outline-none placeholder:text-gravel/60 [&:-webkit-autofill]:[-webkit-box-shadow:0_0_0_1000px_#fff_inset]'
   const btnCls =
-    'flex w-full items-center justify-center gap-2 rounded-xl bg-signal py-3.5 font-semibold text-ink shadow-lg shadow-signal/30 transition hover:brightness-95 active:scale-[0.99] disabled:opacity-60'
+    'flex w-full items-center justify-center gap-2 rounded-xl bg-signal py-3.5 font-semibold text-btn-text shadow-lg shadow-signal/30 transition hover:brightness-95 active:scale-[0.99] disabled:opacity-60'
   const errBox = 'rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700'
 
   return (
     <main className="grid min-h-screen bg-paper lg:grid-cols-2">
       {/* brand panel */}
-      <section className="relative hidden flex-col justify-between overflow-hidden bg-ink p-12 text-paper lg:flex">
+      <section className="relative hidden flex-col justify-between overflow-hidden bg-burgundy p-12 text-paper lg:flex">
         <div className="hazard absolute inset-x-0 top-0 h-2" />
 
         {/* background texture: faint grid + warm glow */}
@@ -99,7 +99,7 @@ export default function LoginPage() {
           <div className="h-10 w-px bg-white/15" />
           <div className="leading-tight">
             <p className="font-display text-xl font-bold tracking-wide">A2K Transport</p>
-            <p className="mt-1 text-xs font-medium tracking-wide text-gravel">Load Ledger</p>
+            <p className="mt-1 text-xs font-medium tracking-wide text-paper/70">Load Ledger</p>
           </div>
         </div>
 
@@ -122,14 +122,14 @@ export default function LoginPage() {
                 </span>
                 <span>
                   <span className="block text-sm font-semibold text-paper">{title}</span>
-                  <span className="block text-sm text-gravel">{text}</span>
+                  <span className="block text-sm text-paper/70">{text}</span>
                 </span>
               </li>
             ))}
           </ul>
         </div>
 
-        <p className="relative text-xs text-gravel/70">
+        <p className="relative text-xs text-paper/50">
           © {new Date().getFullYear()} A2K Transport
         </p>
       </section>
@@ -150,17 +150,17 @@ export default function LoginPage() {
               />
             </div>
 
-            <div className="rounded-2xl border border-black/5 bg-white p-8 shadow-xl shadow-ink/5 sm:p-10">
+            <div className="rounded-2xl border border-black/5 bg-white p-8 shadow-xl shadow-burgundy/10 sm:p-10">
               <form onSubmit={handleLogin} className="space-y-6">
                 <div>
-                  <h1 className="font-display text-4xl font-bold text-ink">Welcome back</h1>
+                  <h1 className="font-display text-4xl font-bold text-burgundy">Welcome back</h1>
                   <p className="mt-2 text-sm text-gravel">
                     Sign in to continue to your dashboard.
                   </p>
                 </div>
 
                 <label className="block space-y-2">
-                  <span className="text-sm font-medium text-ink">Email</span>
+                  <span className="text-sm font-medium text-burgundy">Email</span>
                   <div className={inputWrap}>
                     <Mail size={18} className="shrink-0 text-gravel" />
                     <input
@@ -176,7 +176,7 @@ export default function LoginPage() {
                 </label>
 
                 <label className="block space-y-2">
-                  <span className="text-sm font-medium text-ink">Password</span>
+                  <span className="text-sm font-medium text-burgundy">Password</span>
                   <div className={inputWrap}>
                     <Lock size={18} className="shrink-0 text-gravel" />
                     <input
@@ -192,7 +192,7 @@ export default function LoginPage() {
                       type="button"
                       onClick={() => setShowPassword((v) => !v)}
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      className="rounded-md p-1 text-gravel transition hover:bg-black/5 hover:text-ink"
+                      className="rounded-md p-1 text-gravel transition hover:bg-black/5 hover:text-burgundy"
                     >
                       {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                     </button>
