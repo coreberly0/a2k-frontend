@@ -118,7 +118,6 @@ export function billHtml(b: any, autoPrint = true) {
   const unitName = UNIT_NAMES[unit.toLowerCase()] || ''
   const buyerCode = String(c.gstin || '').trim().slice(0, 2)
   const half = +(k.pct / 2).toFixed(2)
-  const pay = String(b.payment || '')
   const qty = Number(b.quantity).toFixed(2)
 
   const taxRow = (label: string, pct: number, amt: number) =>
@@ -239,7 +238,7 @@ export function billHtml(b: any, autoPrint = true) {
       ${metaCell('Invoice No.', b.bill_no)}
       ${metaCell('Dated', fmtDate(b.date))}
       ${metaCell('Delivery Note', b.delivery_note)}
-      ${metaCell('Mode/Terms of Payment', pay ? pay.charAt(0).toUpperCase() + pay.slice(1) : '')}
+      ${metaCell('Mode/Terms of Payment', '')}
       ${metaCell('Reference No. & Date.', b.reference)}
       ${metaCell('Other References', b.driver?.full_name ? 'Driver: ' + b.driver.full_name : '')}
       ${metaCell("Buyer's Order No.", b.order_no)}
