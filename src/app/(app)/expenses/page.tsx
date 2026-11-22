@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Plus, Search, Pencil, Trash2, Paperclip, Loader2, AlertTriangle, X,
-  Receipt, IndianRupee, Tag, CalendarDays,
+  Receipt, IndianRupee, Tag, CalendarDays, Banknote, History,
 } from 'lucide-react'
 import { api } from '@/lib/api'
 import { getUser, isAdmin } from '@/lib/auth'
@@ -10,6 +10,9 @@ import Modal from '@/components/ui/Modal'
 import { FormActions } from '@/components/ui/formKit'
 import ExpenseForm, { EXPENSE_FORM_ID, Expense, ExpenseValues, Option } from '@/components/expenses/ExpenseForm'
 import AttachmentsPanel from '@/components/expenses/AttachmentsPanel'
+import StatusBadge from '@/components/expenses/StatusBadge'
+import { PayModal, HistoryModal } from '@/components/expenses/PaymentPanels'
+import { ExpenseRow } from '@/lib/expensePaymentsApi'
 
 const money = (n: number | string) => '₹' + Number(n).toLocaleString('en-IN')
 
@@ -24,7 +27,7 @@ function fmtDate(v: unknown) {
 }
 
 export default function ExpensesPage() {
-  const [expenses, setExpenses] = useState<Expense[]>([])
+  const [expenses, setExpenses] = useState<ExpenseRow[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [admin, setAdmin] = useState(false)
@@ -49,6 +52,8 @@ export default function ExpensesPage() {
   const [deleteBusy, setDeleteBusy] = useState(false)
 
   const [filesFor, setFilesFor] = useState<Expense | null>(null)
+  const [payFor, setPayFor] = useState<ExpenseRow | null>(null)
+  const [historyFor, setHistoryFor] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     try {
@@ -57,7 +62,7 @@ export default function ExpensesPage() {
       if (from) qs.set('from', from)
       if (to) qs.set('to', to)
       const query = qs.toString()
-      setExpenses(await api<Expense[]>(`/expenses${query ? `?${query}` : ''}`))
+      setExpenses(await api<ExpenseRow[]>(`/expenses${query ? `?${query}` : ''}`))
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load expenses')
     } finally {
@@ -116,6 +121,8 @@ export default function ExpensesPage() {
   }, [expenses, search])
 
   const total = useMemo(() => rows.reduce((sum, e) => sum + Number(e.amount || 0), 0), [rows])
+  const paidTotal = useMemo(() => rows.reduce((sum, e) => sum + Number(e.paid_amount || 0), 0), [rows])
+  const balanceTotal = useMemo(() => rows.reduce((sum, e) => sum + Number(e.balance_due || 0), 0), [rows])
 
   const topCategory = useMemo(() => {
     const m = new Map<string, number>()
@@ -237,7 +244,9 @@ export default function ExpensesPage() {
           </span>
           <div>
             <p className="text-2xl font-bold leading-none text-ink">{money(total)}</p>
-            <p className="mt-1 text-xs text-gravel">Total expenses</p>
+            <p className="mt-1 text-xs text-gravel">
+              Total expenses · <span className="text-red-600">{money(balanceTotal)} to pay</span>
+            </p>
           </div>
         </div>
         <div className="flex items-center gap-3 rounded-2xl border border-black/5 bg-white p-4">
@@ -296,7 +305,7 @@ export default function ExpensesPage() {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[900px] text-left text-sm">
+          <table className="w-full min-w-[1100px] text-left text-sm">
             <thead className="bg-paper/70 text-xs font-semibold text-gravel">
               <tr>
                 <th className="w-16 px-4 py-3">S.No</th>
@@ -306,6 +315,9 @@ export default function ExpensesPage() {
                 <th className="px-4 py-3">Driver</th>
                 <th className="px-4 py-3">Vendor</th>
                 <th className="px-4 py-3 text-right">Amount</th>
+                <th className="px-4 py-3 text-right">Paid</th>
+                <th className="px-4 py-3 text-right">Balance</th>
+                <th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
@@ -313,13 +325,13 @@ export default function ExpensesPage() {
             <tbody className="divide-y divide-black/5">
               {loading ? (
                 <tr>
-                  <td colSpan={8} className="px-4 py-14 text-center text-gravel">
+                  <td colSpan={11} className="px-4 py-14 text-center text-gravel">
                     <Loader2 className="mx-auto animate-spin" size={22} />
                   </td>
                 </tr>
               ) : rows.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-4 py-14 text-center">
+                  <td colSpan={11} className="px-4 py-14 text-center">
                     <span className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-full bg-paper text-gravel">
                       <Receipt size={22} />
                     </span>
@@ -353,8 +365,32 @@ export default function ExpensesPage() {
                     <td className="px-4 py-3.5 text-right font-semibold tabular-nums text-ink">
                       {money(e.amount)}
                     </td>
+                    <td className="px-4 py-3.5 text-right tabular-nums text-green-700">{money(e.paid_amount)}</td>
+                    <td className="px-4 py-3.5 text-right font-semibold tabular-nums text-red-600">
+                      {Number(e.balance_due) > 0 ? money(e.balance_due) : <span className="text-gravel">-</span>}
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <StatusBadge status={e.status} />
+                    </td>
                     <td className="px-4 py-3.5">
                       <div className="flex justify-end gap-1">
+                        {e.status !== 'paid' && (
+                          <button
+                            onClick={() => setPayFor(e)}
+                            title="Pay"
+                            className="flex items-center gap-1.5 rounded-lg bg-signal px-3 py-1.5 text-xs font-semibold text-ink transition hover:brightness-95"
+                          >
+                            <Banknote size={15} /> Pay
+                          </button>
+                        )}
+                        <button
+                          onClick={() => setHistoryFor(e.id)}
+                          aria-label="Payment history"
+                          title="Payment history"
+                          className="rounded-lg p-2 text-gravel transition hover:bg-black/5 hover:text-ink"
+                        >
+                          <History size={17} />
+                        </button>
                         <button
                           onClick={() => setFilesFor(e)}
                           aria-label="View files"
@@ -395,7 +431,9 @@ export default function ExpensesPage() {
                     Total
                   </td>
                   <td className="px-4 py-3.5 text-right tabular-nums">{money(total)}</td>
-                  <td />
+                  <td className="px-4 py-3.5 text-right tabular-nums text-green-700">{money(paidTotal)}</td>
+                  <td className="px-4 py-3.5 text-right tabular-nums text-red-600">{money(balanceTotal)}</td>
+                  <td colSpan={2} />
                 </tr>
               </tfoot>
             )}
@@ -454,6 +492,29 @@ export default function ExpensesPage() {
       >
         {filesFor && <AttachmentsPanel key={filesFor.id} expenseId={filesFor.id} admin={admin} />}
       </Modal>
+
+      {/* Pay side panel */}
+      {payFor && (
+        <PayModal
+          expense={payFor}
+          onClose={() => setPayFor(null)}
+          onDone={async (message) => {
+            setPayFor(null)
+            await load()
+            if (message) setError(message)
+          }}
+        />
+      )}
+
+      {/* Payment history side panel */}
+      {historyFor && (
+        <HistoryModal
+          expenseId={historyFor}
+          admin={admin}
+          onClose={() => setHistoryFor(null)}
+          onChanged={load}
+        />
+      )}
 
       {/* delete confirmation */}
       {deleting && (

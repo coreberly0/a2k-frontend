@@ -13,6 +13,8 @@ import { money } from '@/lib/format'
 import { salesBillApi } from '@/lib/billApi'
 import { printSale } from '@/lib/printBill'
 import { paymentFilesApi } from '@/lib/paymentFilesApi'
+import { getLedger } from '@/lib/ledgerApi'
+import { allocate, perBill, BillStatus, BillPay } from '@/lib/allocate'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
@@ -24,17 +26,7 @@ function fmtDate(v: unknown) {
   return `${d} ${MONTHS[Number(m) - 1] ?? m} ${y}`
 }
 
-type Status = 'paid' | 'part paid' | 'unpaid'
-
-function statusOf(s: Sale): Status {
-  const received = Number(s.received_amount) || 0
-  const total = Number(s.total_amount) || 0
-  if (total > 0 && received >= total) return 'paid'
-  if (received > 0) return 'part paid'
-  return 'unpaid'
-}
-
-const STATUS_STYLE: Record<Status, { pill: string; bar: string; dot: string }> = {
+const STATUS_STYLE: Record<BillStatus, { pill: string; bar: string; dot: string }> = {
   paid: { pill: 'bg-green-100 text-green-800', bar: 'bg-green-500', dot: 'bg-green-500' },
   'part paid': { pill: 'bg-amber-100 text-amber-800', bar: 'bg-amber-500', dot: 'bg-amber-500' },
   unpaid: { pill: 'bg-red-100 text-red-700', bar: 'bg-red-400', dot: 'bg-red-500' },
@@ -65,6 +57,9 @@ export default function SalesPage() {
   const [search, setSearch] = useState('')
   const [actionError, setActionError] = useState('')
 
+  // customer id -> ledger closing balance (what the customer still owes in total)
+  const [balances, setBalances] = useState<Record<string, number>>({})
+
   // date filters go to the server; paid / not fully paid runs here (part-paid counts as not fully paid)
   const query = useMemo(() => {
     const qs = new URLSearchParams()
@@ -84,30 +79,68 @@ export default function SalesPage() {
     return () => window.removeEventListener('keydown', onKey)
   }, [r.deleting, r.deleteBusy, r.cancelDelete])
 
+  // load each customer's ledger balance whenever the bills reload (also after a save)
+  useEffect(() => {
+    const ids = Array.from(new Set(r.rows.map((s) => s.customer_id).filter(Boolean))) as string[]
+    if (ids.length === 0) { setBalances({}); return }
+    let cancelled = false
+    Promise.all(
+      ids.map((id) =>
+        getLedger(id)
+          .then((l: any) => [id, Number(l.closing_balance) || 0] as const)
+          .catch(() => null)
+      )
+    ).then((pairs) => {
+      if (cancelled) return
+      const next: Record<string, number> = {}
+      for (const p of pairs) if (p) next[p[0]] = p[1]
+      setBalances(next)
+    })
+    return () => { cancelled = true }
+  }, [r.rows])
+
+  // The ledger covers ALL of a customer's bills, so it is only spread over the bills
+  // when the list is not cut by a date range. With a date range we show the per-bill figures.
+  const useLedger = !from && !to
+  const pay = useMemo<Record<string, BillPay>>(() => {
+    if (!useLedger) {
+      const o: Record<string, BillPay> = {}
+      for (const s of r.rows) o[s.id] = perBill(s)
+      return o
+    }
+    return allocate(r.rows, balances)
+  }, [r.rows, balances, useLedger])
+
+  const payOf = (s: Sale): BillPay => pay[s.id] ?? perBill(s)
+
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase()
     return r.rows.filter((s) => {
-      if (payment === 'paid' && statusOf(s) !== 'paid') return false
-      if (payment === 'unpaid' && statusOf(s) === 'paid') return false
+      const st = (pay[s.id] ?? perBill(s)).status
+      if (payment === 'paid' && st !== 'paid') return false
+      if (payment === 'unpaid' && st === 'paid') return false
       if (!q) return true
       return [s.bill_no, s.customer?.name, s.material?.name, s.vehicle?.plate_number, s.notes].some((v) =>
         String(v ?? '').toLowerCase().includes(q)
       )
     })
-  }, [r.rows, search, payment])
+  }, [r.rows, search, payment, pay])
 
   const totals = useMemo(
     () =>
       rows.reduce(
-        (a, s) => ({
-          amount: a.amount + (Number(s.total_amount) || 0),
-          qty: a.qty + (Number(s.quantity) || 0),
-          received: a.received + (Number(s.received_amount) || 0),
-          due: a.due + (Number(s.balance_due) || 0),
-        }),
+        (a, s) => {
+          const p = pay[s.id] ?? perBill(s)
+          return {
+            amount: a.amount + (Number(s.total_amount) || 0),
+            qty: a.qty + (Number(s.quantity) || 0),
+            received: a.received + p.paid,
+            due: a.due + p.due,
+          }
+        },
         { amount: 0, qty: 0, received: 0, due: 0 }
       ),
-    [rows]
+    [rows, pay]
   )
 
   const hasFilter = !!(from || to || payment || search)
@@ -183,10 +216,11 @@ export default function SalesPage() {
   /** paid-share bar: how much of the bill has been collected */
   const PaidBar = ({ s }: { s: Sale }) => {
     const total = Number(s.total_amount) || 0
-    const pct = total > 0 ? Math.min(100, Math.round(((Number(s.received_amount) || 0) / total) * 100)) : 0
+    const p = payOf(s)
+    const pct = total > 0 ? Math.min(100, Math.round((p.paid / total) * 100)) : 0
     return (
       <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/10" aria-hidden>
-        <div className={`h-full rounded-full ${STATUS_STYLE[statusOf(s)].bar}`} style={{ width: `${pct}%` }} />
+        <div className={`h-full rounded-full ${STATUS_STYLE[p.status].bar}`} style={{ width: `${pct}%` }} />
       </div>
     )
   }
@@ -316,9 +350,10 @@ export default function SalesPage() {
               </thead>
               <tbody className="divide-y divide-black/5">
                 {rows.map((s) => {
-                  const st = statusOf(s)
-                  const due = Number(s.balance_due) || 0
-                  const got = Number(s.received_amount) || 0
+                  const p = payOf(s)
+                  const st = p.status
+                  const due = p.due
+                  const got = p.paid
                   return (
                     <tr key={s.id} className="align-top transition hover:bg-paper/50">
                       <td className="px-4 py-4">
@@ -355,7 +390,7 @@ export default function SalesPage() {
                             <span className={`rounded-full px-2 py-0.5 text-xs font-semibold capitalize ${STATUS_STYLE[st].pill}`}>
                               {st}
                             </span>
-                            {s.received_mode && got > 0 && (
+                            {s.received_mode && Number(s.received_amount) > 0 && (
                               <span className="text-[11px] uppercase text-gravel">{s.received_mode}</span>
                             )}
                           </div>
@@ -398,9 +433,10 @@ export default function SalesPage() {
             {/* ---------- mobile: one card per bill ---------- */}
             <ul className="divide-y divide-black/5 md:hidden">
               {rows.map((s) => {
-                const st = statusOf(s)
-                const due = Number(s.balance_due) || 0
-                const got = Number(s.received_amount) || 0
+                const p = payOf(s)
+                const st = p.status
+                const due = p.due
+                const got = p.paid
                 return (
                   <li key={s.id} className="space-y-3 p-4">
                     <div className="flex items-start justify-between gap-3">

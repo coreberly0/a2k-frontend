@@ -10,6 +10,7 @@ import { money, orNull, todayStr } from '@/lib/format'
 import { salesBillApi } from '@/lib/billApi'
 import { paymentFilesApi, ReceiptFile } from '@/lib/paymentFilesApi'
 import { getLedger } from '@/lib/ledgerApi'
+import { statusFrom } from '@/lib/allocate'
 import { Field, Dropdown, normalize, fieldBase, inputBase } from '@/components/ui/formKit'
 // NOTE: this must match the real filename on disk exactly (Vercel is case-sensitive)
 import BillField from '@/components/purchases/Billfield'
@@ -329,7 +330,12 @@ export default function SaleForm({ initial, saving, error, onSubmit }: Props) {
     !(Number(rate) > 0) && 'Rate',
   ].filter(Boolean) as string[]
 
-  const status = total > 0 ? (received >= total ? 'paid' : received > 0 ? 'part' : 'unpaid') : null
+  // Status of THIS bill. With a ledger balance, the unpaid part of the customer's balance
+  // sits on the newest bill (oldest bills are settled first), so a customer who is fully
+  // paid up shows "Paid" even if nothing was typed in "Money received now".
+  const dueOnThisBill =
+    closing == null ? Math.max(balanceDue, 0) : Math.min(Math.max(closing, 0), total)
+  const status = total > 0 ? statusFrom(total, dueOnThisBill) : null
 
   const box = `${fieldBase} border-black/10`
 
@@ -657,10 +663,14 @@ export default function SaleForm({ initial, saving, error, onSubmit }: Props) {
           {status && (
             <span
               className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-                status === 'paid' ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'
+                status === 'paid'
+                  ? 'bg-green-100 text-green-800'
+                  : status === 'part paid'
+                    ? 'bg-amber-100 text-amber-800'
+                    : 'bg-red-100 text-red-700'
               }`}
             >
-              {status === 'paid' ? 'Paid' : status === 'part' ? 'Part paid' : 'Unpaid'}
+              {status === 'paid' ? 'Paid' : status === 'part paid' ? 'Part paid' : 'Unpaid'}
             </span>
           )}
         </div>
