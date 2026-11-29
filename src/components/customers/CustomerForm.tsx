@@ -1,6 +1,6 @@
 'use client'
 import { useState } from 'react'
-import { UserRound, Phone, Mail, MapPin, FileText, Building2, Hash, Landmark, Globe, IdCard, Contact, Map } from 'lucide-react'
+import { UserRound, Phone, Mail, MapPin, FileText, Building2, Hash, Landmark, Globe, IdCard, Contact, Map, IndianRupee, Wallet } from 'lucide-react'
 import { Field, SectionCard, fieldBase, inputBase } from '@/components/ui/formKit'
 
 export interface Customer {
@@ -14,6 +14,7 @@ export interface Customer {
   state?: string | null
   country?: string | null
   pincode?: string | null
+  opening_balance?: number | string | null   // NEW
   created_at?: string
 }
 
@@ -53,12 +54,22 @@ export default function CustomerForm({ initial, error, onSubmit }: Props) {
   const [state, setState] = useState(initial?.state ?? '')
   // new customers default to India; existing ones keep whatever is saved
   const [country, setCountry] = useState(initial ? initial.country ?? '' : 'India')
+  // NEW: opening balance (positive = customer owes you, negative = advance)
+  const [openingBalance, setOpeningBalance] = useState(
+    initial?.opening_balance != null ? String(initial.opening_balance) : '0'
+  )
   const [nameError, setNameError] = useState('')
+  const [openingError, setOpeningError] = useState('')
+
+  const ob = Number(openingBalance)
+  const obValid = openingBalance.trim() === '' || Number.isFinite(ob)
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!name.trim()) return setNameError('Name is required')
     setNameError('')
+    if (!obValid) return setOpeningError('Enter a valid number')
+    setOpeningError('')
     onSubmit({
       name: name.trim(),
       phone: phone.trim() || null,
@@ -69,6 +80,7 @@ export default function CustomerForm({ initial, error, onSubmit }: Props) {
       state: state.trim() || null,
       country: country.trim() || null,
       pincode: pincode.trim() || null,
+      opening_balance: openingBalance.trim() === '' ? 0 : ob,
     })
   }
 
@@ -224,6 +236,49 @@ export default function CustomerForm({ initial, error, onSubmit }: Props) {
             </div>
           </Field>
         </div>
+      </SectionCard>
+
+      {/* NEW: opening balance */}
+      <SectionCard
+        icon={Wallet}
+        title="Opening balance"
+        description="Amount already owed before you started using this app."
+      >
+        <div className="grid gap-5 md:grid-cols-2">
+          <Field label="Opening balance (₹)" optional error={openingError}>
+            <div className={`${fieldBase} ${openingError ? 'border-red-300' : 'border-black/10'}`}>
+              <IndianRupee size={18} className="shrink-0 text-gravel" />
+              <input
+                type="number"
+                step="0.01"
+                inputMode="decimal"
+                value={openingBalance}
+                onChange={(e) => {
+                  setOpeningBalance(e.target.value)
+                  setOpeningError('')
+                }}
+                placeholder="0.00"
+                className={inputBase}
+              />
+            </div>
+          </Field>
+
+          <div className="self-end pb-2 text-xs text-gravel">
+            {obValid && Number(openingBalance) > 0 && (
+              <p>Customer owes you <b className="text-red-600">₹{Number(openingBalance).toLocaleString('en-IN')}</b> (Dr)</p>
+            )}
+            {obValid && Number(openingBalance) < 0 && (
+              <p>Customer paid in advance <b className="text-green-700">₹{Math.abs(Number(openingBalance)).toLocaleString('en-IN')}</b> (Cr)</p>
+            )}
+            {obValid && Number(openingBalance) === 0 && <p>No opening balance.</p>}
+            <p className="mt-1">Positive = customer owes you. Negative = advance paid.</p>
+          </div>
+        </div>
+        {initial && (
+          <p className="rounded-xl bg-paper/70 px-3.5 py-2.5 text-xs text-gravel">
+            Changing this updates the running balance on every statement entry and the previous balance on new bills.
+          </p>
+        )}
       </SectionCard>
     </form>
   )
