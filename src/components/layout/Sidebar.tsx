@@ -18,7 +18,7 @@ const GROUPS = [
     title: 'Money',
     items: [
       { href: '/sales', label: 'Sales', icon: ReceiptText },
-      { href: '/payments', label: 'Payments', icon: IndianRupee },
+      { href: '/payments', label: 'Receipts', icon: IndianRupee },
       { href: '/ledger', label: 'Ledger', icon: BookOpen }, // pending balances of all customers
       { href: '/purchases', label: 'Purchases', icon: ShoppingCart },
       { href: '/expenses', label: 'Expenses', icon: Wallet },

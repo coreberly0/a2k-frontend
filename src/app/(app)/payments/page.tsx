@@ -72,14 +72,14 @@ export default function PaymentsPage() {
   const SOURCES = [
     { value: '', label: 'All' },
     { value: 'bill', label: 'With bill' },
-    { value: 'later', label: 'Later payments' },
+    { value: 'later', label: 'Later Receipts' },
   ] as const
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl font-bold text-ink">Payments</h1>
+          <h1 className="font-display text-3xl font-bold text-ink">Receipts</h1>
           <p className="mt-1 text-sm text-gravel">
             Money received from customers, at the time of the bill or later.
           </p>
@@ -88,7 +88,7 @@ export default function PaymentsPage() {
           onClick={r.openAdd}
           className="flex items-center gap-2 rounded-xl bg-signal px-4 py-2.5 font-semibold text-ink shadow-lg shadow-signal/30 transition hover:brightness-95 active:scale-[0.99]"
         >
-          <Plus size={18} /> Add Payment
+          <Plus size={18} /> Add Receipts
         </button>
       </div>
 
@@ -196,7 +196,7 @@ export default function PaymentsPage() {
                       {filtered ? 'No payments match your filters' : 'No payments yet'}
                     </p>
                     <p className="mt-1 text-sm text-gravel">
-                      {filtered ? 'Try different dates, customer or search.' : 'Click “Add Payment” to record the first one.'}
+                      {filtered ? 'Try different dates, customer or search.' : 'Click “Add Receipts” to record the first one.'}
                     </p>
                   </td>
                 </tr>
@@ -262,8 +262,8 @@ export default function PaymentsPage() {
 
       <Modal
         open={r.formOpen}
-        title={r.editing ? 'Edit Payment' : 'Add Payment'}
-        description={r.editing ? 'Update the payment details' : 'Enter the payment details below'}
+        title={r.editing ? 'Edit Receipts' : 'Add Receipts'}
+        description={r.editing ? 'Update the receipt details' : 'Enter the receipt details below'}
         icon={r.editing ? <Pencil size={20} /> : <Plus size={20} />}
         tone={r.editing ? 'info' : 'success'}
         size="xl"
@@ -274,7 +274,7 @@ export default function PaymentsPage() {
             formId={PAYMENT_FORM_ID}
             saving={r.saving}
             onCancel={r.closeForm}
-            label={r.editing ? 'Save changes' : 'Add payment'}
+            label={r.editing ? 'Save changes' : 'Add Receipts'}
           />
         }
       >

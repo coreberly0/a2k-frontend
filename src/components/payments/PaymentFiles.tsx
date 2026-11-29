@@ -139,7 +139,7 @@ export default function PaymentFiles({ paymentId, pending = [], onPendingChange 
       {!paymentId ? (
         pending.length === 0 ? (
           <p className="py-2 text-sm text-gravel">
-            No files chosen. PDF, JPG, PNG or WEBP, up to {MAX_MB} MB each. They upload when you click Add payment.
+            No files chosen. PDF, JPG, PNG or WEBP, up to {MAX_MB} MB each. They upload when you click Add Receipts.
           </p>
         ) : (
           <ul className="divide-y divide-black/5">
