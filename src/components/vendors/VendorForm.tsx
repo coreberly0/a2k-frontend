@@ -1,12 +1,15 @@
 'use client'
 import { useState, FormEvent } from 'react'
-import { Store, Phone, FileText, MapPin } from 'lucide-react'
+import { Store, Phone, FileText, MapPin, ShoppingCart, Receipt, Wrench } from 'lucide-react'
 import { Field, Section, fieldBase, inputBase } from '@/components/ui/formKit'
 import { orNull } from '@/lib/format'
+
+export type VendorType = 'purchase' | 'sale' | 'service'
 
 export type Vendor = {
   id: string
   name: string
+  type: VendorType
   phone: string | null
   gstin: string | null
   address: string | null
@@ -22,8 +25,15 @@ type Props = {
 /** The panel footer buttons submit this form through its id. */
 export const VENDOR_FORM_ID = 'vendor-form'
 
+const TYPE_OPTIONS: { value: VendorType; label: string; Icon: typeof Store }[] = [
+  { value: 'purchase', label: 'Purchase', Icon: ShoppingCart },
+  { value: 'sale', label: 'Sale', Icon: Receipt },
+  { value: 'service', label: 'Service', Icon: Wrench },
+]
+
 export default function VendorForm({ initial, error, onSubmit }: Props) {
   const [name, setName] = useState(initial?.name ?? '')
+  const [type, setType] = useState<VendorType>(initial?.type ?? 'purchase')
   const [phone, setPhone] = useState(initial?.phone ?? '')
   const [gstin, setGstin] = useState(initial?.gstin ?? '')
   const [address, setAddress] = useState(initial?.address ?? '')
@@ -32,6 +42,7 @@ export default function VendorForm({ initial, error, onSubmit }: Props) {
     e.preventDefault()
     onSubmit({
       name: name.trim(),
+      type,
       phone: orNull(phone),
       gstin: orNull(gstin),
       address: orNull(address),
@@ -58,6 +69,31 @@ export default function VendorForm({ initial, error, onSubmit }: Props) {
               autoFocus
               className={inputBase}
             />
+          </div>
+        </Field>
+
+        <Field label="Type" required>
+          <div role="radiogroup" aria-label="Vendor type" className="grid grid-cols-3 gap-2">
+            {TYPE_OPTIONS.map(({ value, label, Icon }) => {
+              const active = type === value
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setType(value)}
+                  className={`flex flex-col items-center gap-1.5 rounded-xl border px-3 py-3 text-sm font-medium transition focus:outline-none focus-visible:ring-4 focus-visible:ring-signal/30 ${
+                    active
+                      ? 'border-ink bg-ink text-signal shadow-sm'
+                      : 'border-black/10 bg-white text-gravel hover:border-black/20 hover:bg-paper/60 hover:text-ink'
+                  }`}
+                >
+                  <Icon size={20} />
+                  {label}
+                </button>
+              )
+            })}
           </div>
         </Field>
 
